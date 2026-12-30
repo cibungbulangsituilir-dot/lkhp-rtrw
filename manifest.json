@@ -1,0 +1,18 @@
+{
+  "name": "LKHP - Laporan Kinerja Ketua RT & RW",
+  "short_name": "LKHP RT/RW",
+  "description": "Aplikasi Laporan Kinerja Bulanan Ketua RT dan RW",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f4f6f9",
+  "theme_color": "#0f2942",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/2910/2910768.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
