@@ -543,6 +543,29 @@
                     </form>
                 </div>
 
+                <!-- Card Backup & Restore Data -->
+                <div class="mt-4 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="bg-slate-50 border-b border-slate-200 px-5 py-3.5">
+                        <h3 class="text-sm font-bold text-navy-900 flex items-center gap-2">
+                            <i data-lucide="database" class="w-4 h-4 text-gov-600"></i>
+                            Backup &amp; Restore Data (.JSON)
+                        </h3>
+                        <p class="text-xs text-slate-500 mt-0.5">Simpan cadangan seluruh identitas, kegiatan, dan foto agar aman saat ganti HP atau hapus cache browser.</p>
+                    </div>
+                    <div class="p-5 flex flex-col sm:flex-row gap-3">
+                        <button type="button" onclick="exportBackupJSON()"
+                            class="flex-1 bg-navy-900 hover:bg-navy-800 text-white text-sm font-semibold py-2.5 px-4 rounded-xl transition-colors flex items-center justify-center gap-2">
+                            <i data-lucide="download" class="w-4 h-4"></i>
+                            <span>Download Backup (.json)</span>
+                        </button>
+                        <label class="flex-1 bg-emerald-50 hover:bg-emerald-100 border border-gov-600/40 text-gov-800 text-sm font-semibold py-2.5 px-4 rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer">
+                            <i data-lucide="upload" class="w-4 h-4"></i>
+                            <span>Restore dari Backup</span>
+                            <input type="file" accept=".json,application/json" class="hidden" onchange="importBackupJSON(event)">
+                        </label>
+                    </div>
+                </div>
+
                 <!-- Card Info Penyimpanan -->
                 <div class="mt-4 bg-blue-50 border border-blue-200 rounded-xl p-4 flex items-start space-x-3 text-sm text-blue-900">
                     <i data-lucide="info" class="w-5 h-5 text-blue-600 shrink-0 mt-0.5"></i>
@@ -1093,7 +1116,6 @@
 
             emptyEl.classList.add('hidden');
             listEl.innerHTML = filtered.map(act => {
-                const thumb = act.photos && act.photos.length > 0 ? act.photos[0] : null;
                 const badgeClass = getCategoryBadgeColor(act.kategori);
                 return `
                     <article class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
@@ -1143,7 +1165,6 @@
             const bulanNama = (NAMA_BULAN[p.bulan] || '').toUpperCase();
             const targetPrefix = `${p.tahun}-${p.bulan}`;
 
-            // Ambil kegiatan pada bulan/tahun laporan (atau semua jika kosong pada bulan itu)
             let reportActivities = activities.filter(a => a.tanggal && a.tanggal.startsWith(targetPrefix));
             reportActivities.sort((a, b) => (a.tanggal > b.tanggal ? 1 : -1));
 
@@ -1272,6 +1293,65 @@
             return String(str || '').replace(/[&<>'"]/g, tag => ({
                 '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
             }[tag] || tag));
+        }
+
+        // ==========================================
+        // BACKUP & RESTORE DATA (.JSON)
+        // ==========================================
+        function exportBackupJSON() {
+            const payload = {
+                app: 'LKHP RT/RW',
+                version: 1,
+                exportedAt: new Date().toISOString(),
+                profile: currentProfile,
+                activities: activities
+            };
+
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const tgl = new Date().toISOString().slice(0, 10);
+            a.href = url;
+            a.download = `Backup_LKHP_RT${currentProfile.rt || '001'}_${tgl}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('File backup .json berhasil diunduh!');
+        }
+
+        function importBackupJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (!parsed.profile && !Array.isArray(parsed.activities)) {
+                        showToast('Format file backup tidak valid!', 'error');
+                        return;
+                    }
+
+                    if (parsed.profile) currentProfile = parsed.profile;
+                    if (Array.isArray(parsed.activities)) activities = parsed.activities;
+
+                    if (saveToStorage()) {
+                        populateProfileForm();
+                        updateHeaderInfo();
+                        populateMonthFilter();
+                        renderActivities();
+                        renderPDFPreview();
+                        showToast('Data backup berhasil dipulihkan!');
+                    }
+                } catch (err) {
+                    console.error('Gagal restore JSON:', err);
+                    showToast('File rusak atau bukan format JSON yang benar.', 'error');
+                } finally {
+                    event.target.value = '';
+                }
+            };
+            reader.readAsText(file);
         }
     </script>
 
